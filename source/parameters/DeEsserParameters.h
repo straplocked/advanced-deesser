@@ -15,6 +15,7 @@
 #include "ParameterIDs.h"
 #include "../utils/Constants.h"
 #include <atomic>
+#include <cmath>
 
 /** The controls as the engine sees them. */
 struct DeEsserParameters
@@ -66,6 +67,11 @@ public:
         bypass = raw (kBypass);
     }
 
+    /** Parameter ranges round to their steps with a tiny error on some processors
+        (-0.0000008 dB instead of 0). At 0 the signal has to pass untouched, so
+        anything closer to 0 than half a step is 0. */
+    static float exactZero (float value, float step) noexcept { return std::abs (value) < 0.5f * step ? 0.0f : value; }
+
     DeEsserParameters read() const
     {
         auto isOn = [] (const Value* v) { return v->load() >= 0.5f; };
@@ -85,10 +91,10 @@ public:
         p.listenSidechain = isOn (listenSidechain);
         p.listenTrigger = isOn (listenTrigger);
         p.delta = isOn (delta);
-        p.inputGain = inputGain->load();
-        p.inputPan = inputPan->load();
-        p.outputGain = outputGain->load();
-        p.outputPan = outputPan->load();
+        p.inputGain = exactZero (inputGain->load(), 0.01f);
+        p.inputPan = exactZero (inputPan->load(), 0.1f);
+        p.outputGain = exactZero (outputGain->load(), 0.01f);
+        p.outputPan = exactZero (outputPan->load(), 0.1f);
         p.bypass = isOn (bypass);
         return p;
     }

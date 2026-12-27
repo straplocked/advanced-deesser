@@ -194,6 +194,11 @@ private:
                     const auto out = Rig ({ { kLookaheadOn, lookahead }, { kProcessing, processing }, { kOversample, oversampling } }).run (in);
                     expectEquals (largestDifference (in, out), 0.0f);
                 }
+
+        // What 0 dB and a centred pan come out as on Apple silicon
+        expectEquals (DeEsserParameterReader::exactZero (-8.05e-7f, 0.01f), 0.0f);
+        expectEquals (DeEsserParameterReader::exactZero (1.49e-6f, 0.1f), 0.0f);
+        expectEquals (DeEsserParameterReader::exactZero (-0.01f, 0.01f), -0.01f);
     }
 
     void testAllround()
