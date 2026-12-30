@@ -22,7 +22,7 @@
 #include "ui/LookAndFeel/AdvancedDeEsserLookAndFeel.h"
 #include <juce_gui_extra/juce_gui_extra.h>
 
-class AdvancedDeEsserEditor : public juce::AudioProcessorEditor,
+class AdvancedDeEsserEditor : public pfs::ScaledEditor,
                               public pfs::PresetDropTarget,
                               public juce::Timer
 {
@@ -30,8 +30,6 @@ public:
     explicit AdvancedDeEsserEditor (AdvancedDeEsserProcessor&);
     ~AdvancedDeEsserEditor() override;
 
-    void paint (juce::Graphics&) override;
-    void resized() override;
     void timerCallback() override;
     bool keyPressed (const juce::KeyPress& key) override;
 
@@ -40,8 +38,10 @@ public:
     bool isCompact() const { return compact; }
 
 private:
+    void paintContent (juce::Graphics&) override;
+    void layoutContent() override;
+    void sizePicked (int width, int height) override;
     void showViewMenu (juce::Component& button);
-    void setFullSize (int width, int height);
     void updateSizeLimits();
 
     AdvancedDeEsserProcessor& processorRef;

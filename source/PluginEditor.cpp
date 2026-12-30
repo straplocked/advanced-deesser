@@ -21,7 +21,7 @@ namespace
 }
 
 AdvancedDeEsserEditor::AdvancedDeEsserEditor (AdvancedDeEsserProcessor& p)
-    : AudioProcessorEditor (&p),
+    : ScaledEditor (p),
       processorRef (p),
       headerToolbar (p),
       levelDisplay (p.getMeterData()),
@@ -33,13 +33,13 @@ AdvancedDeEsserEditor::AdvancedDeEsserEditor (AdvancedDeEsserProcessor& p)
     const auto saved = p.getEditorSize();
     setLookAndFeel (&lookAndFeel);
 
-    addAndMakeVisible (headerToolbar);
-    addAndMakeVisible (levelDisplay);
-    addAndMakeVisible (levelMeter);
-    addChildComponent (compactMeters);
-    addAndMakeVisible (controlPanel);
-    addChildComponent (presetBrowser);      // hidden initially
-    addAndMakeVisible (helpOverlay);        // always on top
+    content.addAndMakeVisible (headerToolbar);
+    content.addAndMakeVisible (levelDisplay);
+    content.addAndMakeVisible (levelMeter);
+    content.addChildComponent (compactMeters);
+    content.addAndMakeVisible (controlPanel);
+    content.addChildComponent (presetBrowser);      // hidden initially
+    content.addAndMakeVisible (helpOverlay);        // always on top
 
     headerToolbar.onPresetNameClicked = [this]
     {
@@ -70,8 +70,9 @@ AdvancedDeEsserEditor::AdvancedDeEsserEditor (AdvancedDeEsserProcessor& p)
     setResizable (true, true);
     updateSizeLimits();
     fullHeight = saved.y > 0 ? juce::jlimit (kMinHeight, kMaxHeight, saved.y) : Constants::kDefaultEditorHeight;
-    setSize (saved.x > 0 ? juce::jlimit (kMinWidth, kMaxWidth, saved.x) : Constants::kDefaultEditorWidth, fullHeight);
+    setContentSize (saved.x > 0 ? juce::jlimit (kMinWidth, kMaxWidth, saved.x) : Constants::kDefaultEditorWidth, fullHeight);
     compactAttachment.sendInitialUpdate();
+    addAllPlugins (p.getTrackLink(), ColourPalette::clashColours(), headerToolbar.getAllButton(), headerToolbar, helpOverlay);
 }
 
 AdvancedDeEsserEditor::~AdvancedDeEsserEditor()
@@ -87,7 +88,7 @@ void AdvancedDeEsserEditor::timerCallback()
     controlPanel.update (frame);
 }
 
-void AdvancedDeEsserEditor::paint (juce::Graphics& g)
+void AdvancedDeEsserEditor::paintContent (juce::Graphics& g)
 {
     g.fillAll (ColourPalette::background());
 }
@@ -95,9 +96,9 @@ void AdvancedDeEsserEditor::paint (juce::Graphics& g)
 void AdvancedDeEsserEditor::updateSizeLimits()
 {
     if (compact)
-        setResizeLimits (kMinWidth, kCompactHeight, kMaxWidth, kCompactHeight);
+        setContentLimits (kMinWidth, kCompactHeight, kMaxWidth, kCompactHeight);
     else
-        setResizeLimits (kMinWidth, kMinHeight, kMaxWidth, kMaxHeight);
+        setContentLimits (kMinWidth, kMinHeight, kMaxWidth, kMaxHeight);
 }
 
 void AdvancedDeEsserEditor::setCompact (bool shouldBeCompact)
@@ -105,7 +106,7 @@ void AdvancedDeEsserEditor::setCompact (bool shouldBeCompact)
     if (compact == shouldBeCompact)
         return;
     if (shouldBeCompact)
-        fullHeight = getHeight();
+        fullHeight = getChosenSize().y;
     compact = shouldBeCompact;
 
     for (juce::Component* c : std::initializer_list<juce::Component*> { &levelDisplay, &levelMeter })
@@ -114,43 +115,26 @@ void AdvancedDeEsserEditor::setCompact (bool shouldBeCompact)
     presetBrowser.setVisible (false);
 
     updateSizeLimits();
-    setSize (getWidth(), compact ? kCompactHeight : fullHeight);
-    resized();
+    setContentSize (getChosenSize().x, compact ? kCompactHeight : fullHeight);
+    layoutContent();
 }
 
-void AdvancedDeEsserEditor::setFullSize (int width, int height)
+void AdvancedDeEsserEditor::sizePicked (int width, int height)
 {
     if (compact)
         compactAttachment.setValueAsCompleteGesture (0.0f);
-    setSize (juce::jlimit (kMinWidth, kMaxWidth, width), juce::jlimit (kMinHeight, kMaxHeight, height));
+    setContentSize (width, height);
 }
 
 void AdvancedDeEsserEditor::showViewMenu (juce::Component& button)
 {
     juce::PopupMenu menu;
-    menu.addItem (1, "Mini view", true, compact);
-    menu.addSeparator();
-    menu.addItem (2, "Small");
-    menu.addItem (3, "Medium");
-    menu.addItem (4, "Large");
-    menu.addItem (5, "Fill the screen");
-
-    juce::Component::SafePointer<AdvancedDeEsserEditor> safe (this);
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&button), [safe] (int result)
-    {
-        if (safe == nullptr)
-            return;
-        if (result == 1)      safe->compactAttachment.setValueAsCompleteGesture (safe->compact ? 0.0f : 1.0f);
-        else if (result == 2) safe->setFullSize (kMinWidth, 560);
-        else if (result == 3) safe->setFullSize (Constants::kDefaultEditorWidth, Constants::kDefaultEditorHeight);
-        else if (result == 4) safe->setFullSize (1400, 860);
-        else if (result == 5)
-        {
-            // The host draws its own title bar around the window: leave room for it
-            if (auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (safe->getScreenBounds()))
-                safe->setFullSize (display->userBounds.getWidth(), display->userBounds.getHeight() - 60);
-        }
-    });
+    menu.setLookAndFeel (&getLookAndFeel());
+    menu.addItem ("Mini view", true, compact, [this] { compactAttachment.setValueAsCompleteGesture (compact ? 0.0f : 1.0f); });
+    addViewItems (menu, { { "Small", kMinWidth, 560 },
+                          { "Medium", Constants::kDefaultEditorWidth, Constants::kDefaultEditorHeight },
+                          { "Large", 1400, 860 } });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&button).withDeletionCheck (*this));
 }
 
 bool AdvancedDeEsserEditor::keyPressed (const juce::KeyPress& key)
@@ -161,9 +145,9 @@ bool AdvancedDeEsserEditor::keyPressed (const juce::KeyPress& key)
     return false;
 }
 
-void AdvancedDeEsserEditor::resized()
+void AdvancedDeEsserEditor::layoutContent()
 {
-    auto bounds = getLocalBounds();
+    auto bounds = content.getLocalBounds();
     headerToolbar.setBounds (bounds.removeFromTop (Constants::kHeaderHeight));
     controlPanel.setBounds (bounds.removeFromBottom (Constants::kControlPanelHeight));
 
@@ -177,8 +161,8 @@ void AdvancedDeEsserEditor::resized()
         levelDisplay.setBounds (bounds);
         presetBrowser.setBounds (bounds.withLeft (bounds.getRight() - 385));
     }
-    processorRef.setEditorSize (getWidth(), compact ? fullHeight : getHeight());
+    processorRef.setEditorSize (getChosenSize().x, compact ? fullHeight : getChosenSize().y);
 
-    helpOverlay.setBounds (getLocalBounds());
+    helpOverlay.setBounds (content.getLocalBounds());
     helpOverlay.toFront (false);
 }

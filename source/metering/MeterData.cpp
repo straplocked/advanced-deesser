@@ -90,6 +90,7 @@ void MeterData::publish() noexcept
     if (! changed)
         return;
     changed = false;
+    shownReduction.store (-current.reduction, std::memory_order_relaxed);
     *frames.getWritePointer() = current;
     frames.finishWrite();
 }

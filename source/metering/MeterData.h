@@ -89,12 +89,15 @@ public:
         scope.forEach ([&] (int index) { consume (keySamples[(size_t) index]); });
     }
     double getSampleRate() const { return rate.load(); }
+    /** In dB (<= 0), falling as slowly as the meter does. Any thread. */
+    float getReduction() const { return shownReduction.load (std::memory_order_relaxed); }
 
 private:
     void finishPoint() noexcept;
     void sendKey() noexcept;
 
     std::atomic<double> rate { 48000.0 };
+    std::atomic<float> shownReduction { 0.0f };
     int pointLength = 480, pointFill = 0;
     std::array<float, 2> inputPeak {}, outputPeak {};
     float reduction = 0.0f, keyLevel = -100.0f;
