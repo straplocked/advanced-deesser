@@ -10,6 +10,8 @@
 #include <pfs_test/pfs_test.h>
 #include <pfs_test/Presets.h>
 #include <pfs_test/TrackLink.h>
+#include <pfs_test/Window.h>
+#include <pfs_test/AllPlugins.h>
 #include "PluginProcessor.h"
 #include "parameters/ParameterIDs.h"
 
@@ -77,3 +79,5 @@ namespace
 static pfs::test::ConformanceTests conformanceTests (makeConfig());
 static pfs::test::TrackLinkTests<AdvancedDeEsserProcessor> trackLinkTests ("AdvancedDeEsser");
 static pfs::test::PresetTests<AdvancedDeEsserProcessor> presetTests ("AdvancedDeEsser", "range");
+static pfs::test::WindowTests<AdvancedDeEsserProcessor> windowTests ("AdvancedDeEsser");
+static pfs::test::AllPluginsTests<AdvancedDeEsserProcessor> allPluginsTests ("AdvancedDeEsser");

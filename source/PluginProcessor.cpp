@@ -37,6 +37,20 @@ AdvancedDeEsserProcessor::AdvancedDeEsserProcessor()
     engine.setParameters (parameterReader.read());
     engine.prepare (48000.0, 512, 2);
     setLatencySamples (engine.getLatencySamples());
+
+    pfs::SettingsPublisher::Plugin plugin;
+    plugin.controls = { ParamIDs::kThreshold, ParamIDs::kRange, ParamIDs::kDetection, ParamIDs::kProcessing,
+                        ParamIDs::kLowFrequency, ParamIDs::kHighFrequency, ParamIDs::kStereoLink, ParamIDs::kLookahead,
+                        ParamIDs::kLookaheadOn, ParamIDs::kSCExternal, ParamIDs::kInputGain, ParamIDs::kOutputGain };
+    plugin.shortNames = { "", "", "Mode", "Band", "From", "To", "", "", "Look On", "Ext. Key", "Input", "Output" };
+    plugin.bypass = ParamIDs::kBypass;
+    plugin.hostTrack = &hostTrack;
+    plugin.describe = [this] (pfs::link::InstanceState& state)
+    {
+        state.hasReduction = 1;
+        state.reductionDb = engine.getMeterData().getReduction();
+    };
+    settingsPublisher = std::make_unique<pfs::SettingsPublisher> (trackLink, apvts, undoManager, presetManager, plugin);
 }
 
 AdvancedDeEsserProcessor::~AdvancedDeEsserProcessor() = default;

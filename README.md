@@ -31,6 +31,7 @@ Teal shows what is taken away, green what comes out:
 - **34 presets** for vocals, talk and comedy, drums, guitars, keys, buses, jams, mastering and live, and your own with [import and export](docs/presets.md)
 - Undo/redo, A/B, MIDI learn, resizable window, mini view, a help text for every control
 - **Track link**: shares its track's spectrum, so the Clashes panel of Advanced EQ and Advanced MB can include it
+- **[All plugins in one window](https://github.com/straplocked/pfs-core/blob/main/docs/all-plugins.md):** see and change the Advanced plugins of every track from here
 
 ![Mini view](docs/images/compact-mode.png)
 
